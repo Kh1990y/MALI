@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>مالي | تحليل مصاريفك من رسائل الجوال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0f1c;
+    --bg-2:#0d1424;
+    --elevated:#121a2e;
+    --surface:#182140;
+    --surface-2:#1e2a4d;
+    --border:rgba(232,230,223,0.09);
+    --border-strong:rgba(232,230,223,0.16);
+    --gold:#c9a227;
+    --gold-bright:#e0bb3f;
+    --gold-soft:rgba(201,162,39,0.14);
+    --emerald:#2f9c82;
+    --emerald-soft:rgba(47,156,130,0.14);
+    --rust:#d1583a;
+    --rust-soft:rgba(209,88,58,0.14);
+    --text:#eee9dd;
+    --text-dim:#9aa3ba;
+    --text-faint:#5b6478;
+    --radius-lg:20px;
+    --radius-md:14px;
+    --radius-sm:9px;
+    --font-display:'Tajawal',sans-serif;
+    --font-body:'IBM Plex Sans Arabic',sans-serif;
+    --shadow-1:0 8px 30px rgba(0,0,0,0.35);
+    --shadow-2:0 2px 10px rgba(0,0,0,0.25);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(201,162,39,0.09), transparent 60%),
+      radial-gradient(1000px 500px at -10% 110%, rgba(47,156,130,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  h1,h2,h3,.display{font-family:var(--font-display);}
+  ::selection{background:var(--gold-soft);}
+  button{font-family:inherit; cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  .tabular{font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate;}
+
+  /* ===== App shell ===== */
+  #app{display:flex; min-height:100vh;}
+
+  /* Side rail (desktop) */
+  #rail{
+    width:84px; flex:0 0 84px;
+    background:var(--bg-2);
+    border-left:1px solid var(--border);
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px 0; gap:6px;
+    position:sticky; top:0; height:100vh;
+  }
+  .rail-logo{
+    width:44px; height:44px; border-radius:12px;
+    background:linear-gradient(135deg,var(--gold),#8a6d16);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:900; font-size:20px; color:#1a1400;
+    margin-bottom:18px;
+  }
+  .rail-btn{
+    width:56px; height:56px; border:none; background:transparent; color:var(--text-faint);
+    border-radius:var(--radius-md); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; font-size:10px; transition:.15s; position:relative;
+  }
+  .rail-btn svg{width:20px; height:20px;}
+  .rail-btn.active{color:var(--gold); background:var(--gold-soft);}
+  .rail-btn:hover{color:var(--text); background:var(--surface);}
+  .rail-spacer{flex:1;}
+  .rail-clear{color:var(--rust) !important;}
+
+  /* Bottom nav (mobile) */
+  #bottomnav{display:none;}
+
+  /* Main column */
+  #main{flex:1; min-width:0; display:flex; flex-direction:column;}
+
+  header.topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px; border-bottom:1px solid var(--border);
+    background:rgba(13,20,36,0.6); backdrop-filter:blur(10px);
+    position:sticky; top:0; z-index:20;
+  }
+  .topbar-title{font-size:20px; font-weight:700;}
+  .topbar-sub{font-size:12.5px; color:var(--text-faint); margin-top:2px;}
+  .topbar-right{display:flex; align-items:center; gap:10px;}
+  .username-chip{
+    display:flex; align-items:center; gap:8px; background:var(--surface);
+    border:1px solid var(--border); border-radius:999px; padding:6px 14px; font-size:13px; color:var(--text-dim);
+  }
+  .username-chip input{
+    background:transparent; border:none; color:var(--text); font-size:13px; width:110px;
+  }
+  .btn{
+    border-radius:999px; padding:9px 18px; font-size:13.5px; font-weight:600; border:1px solid var(--border-strong);
+    background:var(--surface); color:var(--text); display:inline-flex; align-items:center; gap:7px; transition:.15s;
+  }
+  .btn:hover{background:var(--surface-2);}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-bright),var(--gold)); color:#1a1400; border:none;}
+  .btn-gold:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent; border:1px solid var(--border);}
+  .btn-danger{color:var(--rust); border-color:rgba(209,88,58,0.35);}
+  .btn-danger:hover{background:var(--rust-soft);}
+  .btn-sm{padding:6px 12px; font-size:12px;}
+
+  main.view{flex:1; padding:26px 28px 90px; max-width:1180px; width:100%; margin:0 auto;}
+  .view-section{display:none;}
+  .view-section.active{display:block; animation:fadein .35s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ===== Cards ===== */
+  .cards-row{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px;}
+  .stat-card{
+    background:var(--elevated); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .stat-card::before{
+    content:''; position:absolute; inset:0; opacity:0; transition:.2s;
+    background:linear-gradient(135deg, var(--accent,var(--gold)) , transparent 60%);
+  }
+  .stat-label{font-size:12px; color:var(--text-faint); display:flex; align-items:center; gap:6px; margin-bottom:10px;}
+  .stat-value{font-size:26px; font-weight:700; font-family:var(--font-display);}
+  .stat-value.tabular{font-family:var(--font-body);}
+  .stat-foot{font-size:12px; color:var(--text-dim); margin-top:8px;}
+  .stat-card.income{--accent:var(--emerald);}
+  .stat-card.expense{--accent:var(--rust);}
+  .stat-card.balance{--accent:var(--gold);}
+  .pulse{animation:pulseKey .6s ease;}
+  @keyframes pulseKey{0%{transform:scale(1);} 30%{transform:scale(1.05); color:var(--gold-bright);} 100%{transform:scale(1);}}
+
+  .panel{
+    background:var(--elevated); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:22px; margin-bottom:20px;
+  }
+  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .panel-title{font-size:15.5px; font-weight:700;}
+  .panel-sub{font-size:12px; color:var(--text-faint); margin-top:3px;}
+
+  .grid-2{display:grid; grid-template-columns:1.2fr .8fr; gap:18px;}
+  .grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+
+  /* ===== Empty states ===== */
+  .empty{
+    text-align:center; padding:60px 20px; color:var(--text-faint);
+  }
+  .empty .glyph{
+    width:64px; height:64px; border-radius:18px; background:var(--surface); display:flex; align-items:center;
+    justify-content:center; margin:0 auto 18px; font-size:26px; color:var(--gold);
+  }
+  .empty h3{color:var(--text); font-size:16px; margin-bottom:6px;}
+  .empty p{font-size:13px; max-width:340px; margin:0 auto 18px;}
+
+  /* ===== Transaction / receipt tape ===== */
+  .tape{list-style:none;}
+  .tape-row{
+    display:flex; align-items:center; gap:14px; padding:13px 4px;
+    border-bottom:1px dashed var(--border-strong);
+    position:relative;
+  }
+  .tape-row:last-child{border-bottom:none;}
+  .tape-dot{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex:0 0 38px;}
+  .tape-mid{flex:1; min-width:0;}
+  .tape-merchant{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tape-meta{font-size:11.5px; color:var(--text-faint); margin-top:2px; display:flex; gap:8px; align-items:center;}
+  .cat-badge{
+    font-size:10.5px; padding:2px 8px; border-radius:999px; font-weight:600;
+  }
+  .tape-amount{font-size:14.5px; font-weight:700; flex:0 0 auto;}
+  .tape-amount.pos{color:var(--emerald);}
+  .tape-amount.neg{color:var(--text);}
+  .tape-edit{
+    background:transparent; border:none; color:var(--text-faint); font-size:15px; padding:4px 6px; border-radius:8px;
+  }
+  .tape-edit:hover{color:var(--gold); background:var(--surface);}
+
+  /* review list */
+  .review-row{
+    background:var(--rust-soft); border:1px solid rgba(209,88,58,0.3); border-radius:var(--radius-md);
+    padding:14px; margin-bottom:10px;
+  }
+  .review-reason{font-size:12.5px; color:var(--rust); font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:6px;}
+  .review-raw{font-size:12px; color:var(--text-dim); background:rgba(0,0,0,0.2); padding:8px 10px; border-radius:8px; margin-bottom:10px; direction:rtl; word-break:break-word;}
+  .review-form{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .review-form input,.review-form select{
+    background:var(--bg-2); border:1px solid var(--border-strong); color:var(--text); border-radius:8px;
+    padding:8px 10px; font-size:12.5px;
+  }
+  .review-actions{display:flex; gap:8px; margin-top:10px;}
+
+  /* ===== Import screen ===== */
+  textarea#smsInput{
+    width:100%; min-height:180px; background:var(--bg-2); border:1px solid var(--border-strong);
+    border-radius:var(--radius-md); color:var(--text); padding:14px; font-size:13.5px; resize:vertical;
+    direction:rtl; line-height:1.7;
+  }
+  .hint-box{
+    background:var(--gold-soft); border:1px solid rgba(201,162,39,0.3); border-radius:var(--radius-md);
+    padding:14px 16px; font-size:12.5px; color:var(--text-dim); margin-bottom:16px; display:flex; gap:10px; align-items:flex-start;
+  }
+  .hint-box b{color:var(--gold-bright);}
+  .sample-chip{
+    display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:999px; padding:6px 12px; font-size:12px; color:var(--text-dim); margin:4px 6px 0 0;
+  }
+  .sample-chip:hover{background:var(--surface-2); color:var(--text);}
+
+  /* Savings plan */
+  .budget-row{margin-bottom:16px;}
+  .budget-row-top{display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;}
+  .budget-bar{height:9px; border-radius:999px; background:var(--surface); overflow:hidden; position:relative;}
+  .budget-fill{height:100%; border-radius:999px; transition:width .6s ease;}
+  .budget-cap-mark{position:absolute; top:-3px; width:2px; height:15px; background:var(--text-faint);}
+  .tip-card{
+    display:flex; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+    padding:14px 16px; margin-bottom:10px;
+  }
+  .tip-num{
+    font-family:var(--font-display); font-weight:900; font-size:20px; color:var(--gold); flex:0 0 auto; width:28px;
+  }
+  .tip-text{font-size:13px; color:var(--text-dim); line-height:1.7;}
+  .tip-text b{color:var(--text);}
+
+  /* ===== Loading overlay ===== */
+  #loadingOverlay{
+    position:fixed; inset:0; background:rgba(6,9,18,0.72); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; z-index:100; flex-direction:column; gap:16px;
+  }
+  #loadingOverlay.show{display:flex;}
+  .spinner{
+    width:46px; height:46px; border-radius:50%; border:3px solid var(--border-strong); border-top-color:var(--gold);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #loadingMsg{font-size:14px; color:var(--text); font-weight:600;}
+  #loadingSub{font-size:12px; color:var(--text-faint);}
+
+  /* ===== Toast ===== */
+  #toastWrap{position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:200; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw,420px);}
+  .toast{
+    background:var(--elevated); border:1px solid var(--border-strong); border-radius:12px; padding:12px 18px;
+    font-size:13px; box-shadow:var(--shadow-1); display:flex; align-items:center; gap:10px; animation:toastin .25s ease;
+    width:100%;
+  }
+  @keyframes toastin{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+  .toast.err{border-color:rgba(209,88,58,0.5);}
+  .toast.ok{border-color:rgba(47,156,130,0.5);}
+
+  /* ===== Onboarding modal ===== */
+  #onboard{
+    position:fixed; inset:0; background:rgba(6,9,18,0.85); z-index:150; display:none; align-items:center; justify-content:center;
+    padding:20px;
+  }
+  #onboard.show{display:flex;}
+  .onb-card{
+    background:var(--elevated); border:1px solid var(--border-strong); border-radius:24px; max-width:460px; width:100%;
+    padding:32px 28px; text-align:center; box-shadow:var(--shadow-1);
+  }
+  .onb-glyph{width:64px; height:64px; border-radius:18px; background:var(--gold-soft); color:var(--gold-bright); display:flex;
+    align-items:center; justify-content:center; margin:0 auto 18px; font-size:28px;}
+  .onb-card h2{font-size:19px; margin-bottom:10px;}
+  .onb-card p{font-size:13.5px; color:var(--text-dim); line-height:1.8; margin-bottom:22px;}
+  .onb-dots{display:flex; gap:6px; justify-content:center; margin-bottom:20px;}
+  .onb-dot{width:7px; height:7px; border-radius:50%; background:var(--border-strong);}
+  .onb-dot.active{background:var(--gold); width:20px; border-radius:999px; transition:.25s;}
+  .onb-actions{display:flex; gap:10px; justify-content:center;}
+
+  /* Coach tip (first-time) */
+  .coach{
+    background:var(--emerald-soft); border:1px solid rgba(47,156,130,0.35); border-radius:var(--radius-md);
+    padding:12px 16px; font-size:12.5px; color:var(--text-dim); margin-bottom:16px; display:flex; gap:10px; align-items:flex-start;
+  }
+  .coach b{color:var(--emerald);}
+  .coach-close{margin-inline-start:auto; background:transparent; border:none; color:var(--text-faint); font-size:14px;}
+
+  canvas{max-width:100%;}
+  .chart-box{position:relative; height:260px;}
+
+  select.select-plain{
+    background:var(--bg-2); border:1px solid var(--border-strong); color:var(--text); border-radius:8px; padding:7px 10px; font-size:12.5px;
+  }
+
+  @media (max-width:920px){
+    .cards-row{grid-template-columns:repeat(2,1fr);}
+    .grid-2,.grid-3{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    #rail{display:none;}
+    #bottomnav{
+      display:flex; position:fixed; bottom:0; left:0; right:0; height:64px; background:var(--bg-2);
+      border-top:1px solid var(--border); z-index:30; align-items:center; justify-content:space-around;
+    }
+    .bn-btn{background:transparent; border:none; color:var(--text-faint); display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; padding:6px 10px; border-radius:12px;}
+    .bn-btn.active{color:var(--gold);}
+    .bn-btn svg{width:20px; height:20px;}
+    main.view{padding:18px 14px 90px;}
+    header.topbar{padding:14px 16px;}
+    .review-form{grid-template-columns:1fr 1fr;}
+    .username-chip input{width:70px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Desktop side rail -->
+  <nav id="rail">
+    <div class="rail-logo">ر</div>
+    <button class="rail-btn active" data-view="dashboard" title="لوحة التحكم">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      لوحة
+    </button>
+    <button class="rail-btn" data-view="import" title="استيراد الرسائل">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z" rx="2"/><path d="M4 8h16M8 4v4"/></svg>
+      الرسائل
+    </button>
+    <button class="rail-btn" data-view="transactions" title="المعاملات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      الحركات
+    </button>
+    <button class="rail-btn" data-view="plan" title="خطة الادخار">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
+      الادخار
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn rail-clear" id="clearBtnRail" title="مسح البيانات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      مسح
+    </button>
+  </nav>
+
+  <div id="main">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">مالي</div>
+        <div class="topbar-sub" id="topbarSub">تحليل مصاريفك من رسائل الجوال — بيانات مؤقتة تُمسح عند الخروج</div>
+      </div>
+      <div class="topbar-right">
+        <div class="username-chip">
+          👤 <input id="userNameInput" placeholder="اسمك" maxlength="20">
+        </div>
+        <button class="btn btn-danger btn-sm" id="clearBtnTop">مسح البيانات</button>
+      </div>
+    </header>
+
+    <main class="view">
+
+      <!-- ================= DASHBOARD ================= -->
+      <section class="view-section active" id="view-dashboard">
+        <div id="dashCoach" class="coach" style="display:none;">
+          <span>💡</span>
+          <span><b>هذه لوحتك الرئيسية.</b> بعد ما تضيف رسائل الشراء من تبويب «الرسائل»، بتشوف هنا تحليل كامل: كم صرفت، وين صرفت أكثر، وراتبك وين راح.</span>
+          <button class="coach-close" onclick="dismissCoach('dashCoach')">✕</button>
+        </div>
+
+        <div id="dashEmpty" class="empty">
+          <div class="glyph">📊</div>
+          <h3>ما فيه بيانات بعد</h3>
+          <p>ابدأ بإضافة رسائل الشراء والراتب من تبويب «الرسائل» عشان نبني لك تحليل كامل لصرفياتك.</p>
+          <button class="btn btn-gold" onclick="goView('import')">أضف رسائلك الآن</button>
+        </div>
+
+        <div id="dashContent" style="display:none;">
+          <div class="cards-row" id="statCards"></div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">توزيع الصرف حسب التصنيف</div>
+                  <div class="panel-sub">أين تذهب مصاريفك بالضبط</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartCategory"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">أكثر التصنيفات صرفاً</div>
+                  <div class="panel-sub">ترتيب حسب المبلغ</div>
+                </div>
+              </div>
+              <div id="topCatsList"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">حركة الصرف عبر الوقت</div>
+                  <div class="panel-sub">مجموع كل يوم فيه معاملات</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartTimeline"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">أكثر المتاجر تكراراً</div>
+                  <div class="panel-sub">حسب عدد العمليات والمبلغ</div>
+                </div>
+              </div>
+              <div id="topMerchantsList"></div>
+            </div>
+          </div>
+
+          <div class="panel" id="salaryPanel" style="display:none;">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">راتبك... وين راح؟</div>
+                <div class="panel-sub">توزيع الصرف بعد آخر إيداع راتب مكتشف</div>
+              </div>
+            </div>
+            <div class="chart-box" style="height:220px;"><canvas id="chartSalary"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= IMPORT ================= -->
+      <section class="view-section" id="view-import">
+        <div id="importCoach" class="coach" style="display:none;">
+          <span>💡</span>
+          <span><b>خطوة بخطوة:</b> ١) انسخ رسالة الشراء أو الراتب من تطبيق الرسائل بجوالك. ٢) الصقها بالمربع تحت (تقدر تلصق أكثر من رسالة، كل وحدة بسطر جديد أو مفصولة بسطر فاضي). ٣) اضغط «تحليل الرسائل». ٤) راجع أي رسالة ما قدرنا نفهمها وكمّل بياناتها يدوياً.</span>
+          <button class="coach-close" onclick="dismissCoach('importCoach')">✕</button>
+        </div>
+
+        <div class="hint-box">
+          ⚠️ <span><b>ملاحظة مهمة:</b> المتصفح لا يقدر يقرأ رسائل جوالك تلقائياً لأسباب خصوصية وأمان (لا توجد صلاحية متصفح للوصول لصندوق الرسائل). الحل العملي هنا: انسخ نص رسائل الشراء/الراتب من تطبيق الرسائل والصقها تحت، وبنحللها لك فوراً. كل شي يبقى بذاكرة الصفحة فقط ويُمسح تلقائياً عند إغلاقها.</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">لصق الرسائل</div>
+              <div class="panel-sub">رسالة أو أكثر — سطر فاضي بين كل رسالة يفضل</div>
+            </div>
+          </div>
+          <textarea id="smsInput" placeholder="مثال:
+عزيزي العميل، تم خصم مبلغ 85.50 ريال من حسابك لدى STARBUCKS بتاريخ 12/08/2026
+—
+تم إيداع راتب بمبلغ 8500.00 ريال في حسابك بتاريخ 27/08/2026"></textarea>
+          <div style="margin-top:10px;">
+            <span style="font-size:12px; color:var(--text-faint);">جرّب بيانات تجريبية:</span>
+            <button class="sample-chip" onclick="insertSample()">➕ تعبئة أمثلة</button>
+            <button class="sample-chip" onclick="document.getElementById('smsInput').value=''">🗑️ تفريغ المربع</button>
+          </div>
+          <div style="margin-top:16px; display:flex; gap:10px;">
+            <button class="btn btn-gold" onclick="handleAnalyze()">تحليل الرسائل</button>
+            <button class="btn btn-ghost" onclick="goView('transactions')">عرض الحركات المستوردة</button>
+          </div>
+        </div>
+
+        <div class="panel" id="reviewPanel" style="display:none;">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">رسائل تحتاج مراجعة يدوية</div>
+              <div class="panel-sub">تعذّر فهم بعض التفاصيل تلقائياً — أكمل الحقول وأكّد</div>
+            </div>
+          </div>
+          <div id="reviewList"></div>
+        </div>
+      </section>
+
+      <!-- ================= TRANSACTIONS ================= -->
+      <section class="view-section" id="view-transactions">
+        <div class="panel-head" style="margin-bottom:14px;">
+          <div>
+            <div class="panel-title">جميع الحركات</div>
+            <div class="panel-sub" id="txCount">لا توجد حركات بعد</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select class="select-plain" id="filterCategory" onchange="renderTransactions()">
+              <option value="all">كل التصنيفات</option>
+            </select>
+            <select class="select-plain" id="filterType" onchange="renderTransactions()">
+              <option value="all">الكل</option>
+              <option value="expense">مصاريف فقط</option>
+              <option value="income">دخل فقط</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel">
+          <ul class="tape" id="txList"></ul>
+          <div class="empty" id="txEmpty">
+            <div class="glyph">🧾</div>
+            <h3>لا توجد حركات</h3>
+            <p>أضف رسائلك من تبويب «الرسائل» عشان تظهر هنا.</p>
+            <button class="btn btn-gold" onclick="goView('import')">أضف رسائلك</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SAVINGS PLAN ================= -->
+      <section class="view-section" id="view-plan">
+        <div id="planEmpty" class="empty">
+          <div class="glyph">🎯</div>
+          <h3>خطة الادخار تحتاج بيانات</h3>
+          <p>أضف رسائل الراتب والمصاريف أولاً، وبنبني لك خطة ادخار واقعية بالأرقام.</p>
+          <button class="btn btn-gold" onclick="goView('import')">أضف رسائلك الآن</button>
+        </div>
+        <div id="planContent" style="display:none;">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">ملخص الدخل والصرف</div>
+                <div class="panel-sub">مبني على كل الرسائل المستوردة</div>
+              </div>
+            </div>
+            <div class="grid-3" id="planSummaryCards"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">قاعدة 50 / 30 / 20 المقترحة لك</div>
+                <div class="panel-sub">أساسيات — كماليات — ادخار، بالمقارنة مع صرفك الفعلي</div>
+              </div>
+            </div>
+            <div id="budgetRows"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">حدود مقترحة لكل تصنيف</div>
+                <div class="panel-sub">بناءً على دخلك ونمط صرفك الحالي</div>
+              </div>
+            </div>
+            <div id="capsList"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">نصائح عملية لهذا الشهر</div>
+                <div class="panel-sub">مبنية على بياناتك أنت تحديداً، مو نصائح عامة</div>
+              </div>
+            </div>
+            <div id="tipsList"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- mobile bottom nav -->
+  <nav id="bottomnav">
+    <button class="bn-btn active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      لوحة
+    </button>
+    <button class="bn-btn" data-view="import">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v4"/></svg>
+      رسائل
+    </button>
+    <button class="bn-btn" data-view="transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      حركات
+    </button>
+    <button class="bn-btn" data-view="plan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 2v20M2 12h20"/></svg>
+      ادخار
+    </button>
+  </nav>
+
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div id="loadingMsg">جاري المعالجة...</div>
+  <div id="loadingSub"></div>
+</div>
+
+<!-- Toasts -->
+<div id="toastWrap"></div>
+
+<!-- Onboarding -->
+<div id="onboard">
+  <div class="onb-card">
+    <div class="onb-glyph" id="onbGlyph">👋</div>
+    <h2 id="onbTitle">هلا فيك في «مالي»</h2>
+    <p id="onbText">نساعدك تفهم صرفياتك من رسائل البنك، بدون ما نخزن شي بعد ما تسكر الصفحة. خلنا نوريك كيف تشتغل بأربع خطوات بسيطة.</p>
+    <div class="onb-dots" id="onbDots"></div>
+    <div class="onb-actions">
+      <button class="btn btn-ghost" onclick="skipOnboard()">تخطي</button>
+      <button class="btn btn-gold" id="onbNextBtn" onclick="nextOnboard()">التالي</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   بيانات في الذاكرة فقط — لا يوجد أي تخزين محلي (localStorage/sessionStorage)
+   بالتصميم: أي إعادة تحميل أو إغلاق للصفحة يمسح كل شي تلقائياً.
+   ===================================================================== */
+let transactions = [];   // {id, merchant, amount, type: 'expense'|'income', category, date, raw}
+let pendingReview = [];  // {id, raw, reason, guess:{amount,merchant,type,date}}
+let idSeq = 1;
+
+const CATEGORIES = {
+  groceries:   { label: 'بقالة وسوبرماركت', color:'#6FAE7B', icon:'🛒' },
+  restaurants: { label: 'مطاعم ومقاهي',      color:'#E08E45', icon:'🍽️' },
+  shopping:    { label: 'تسوق',              color:'#C9A227', icon:'🛍️' },
+  transport:   { label: 'مواصلات ووقود',     color:'#4C8DBF', icon:'🚗' },
+  bills:       { label: 'فواتير واتصالات',   color:'#8A7FBF', icon:'📶' },
+  health:      { label: 'صحة وصيدلية',       color:'#D96C8C', icon:'💊' },
+  entertainment:{label: 'ترفيه واشتراكات',   color:'#45B7C9', icon:'🎬' },
+  transfer:    { label: 'تحويلات',           color:'#9BA3B7', icon:'🔁' },
+  salary:      { label: 'راتب / دخل',        color:'#2F9C82', icon:'💰' },
+  other:       { label: 'أخرى',              color:'#6B7280', icon:'📦' },
+};
+
+const MERCHANT_KEYWORDS = [
+  [/بنده|بندة|panda|كارفور|carrefour|لولو|lulu|العثيم|othaim|دانوب|danube|هايبر/i, 'groceries'],
+  [/ستاربكس|starbucks|كودو|kudu|هرفي|herfy|البيك|albaik|دومينوز|domino|مطعم|كافيه|cafe|restaurant|بيتزا|pizza/i, 'restaurants'],
+  [/نمشي|namshi|نون|noon|امازون|amazon|شي ?ان|shein|سنتربوينت|centerpoint|ايكيا|ikea|ماكس|max fashion/i, 'shopping'],
+  [/اوبر|uber|كريم|careem|ادنوك|aramco|بترومين|petromin|محطة|وقود|fuel/i, 'transport'],
+  [/\bstc\b|موبايلي|mobily|زين|zain|الكهرباء|sec\b|مياه|فاتورة|bill/i, 'bills'],
+  [/صيدلية|pharmacy|مستشفى|hospital|عياد|النهدي|nahdi|دواء/i, 'health'],
+  [/سينما|cinema|vox|نتفلكس|netflix|spotify|شاهد|shahid|بلايستيشن|playstation|steam/i, 'entertainment'],
+  [/تحويل|حوالة|transfer/i, 'transfer'],
+];
+
+/* ---------- Parsing engine ---------- */
+function parseMessage(raw){
+  const text = raw.trim();
+  if(!text) return null;
+
+  const amountMatch = text.match(/(\d[\d,]*\.\d{1,2}|\d[\d,]+|\d+)\s*(?:ريال|ر\.?\s?س|SAR|SR)/i)
+                    || text.match(/(?:مبلغ|SAR|SR|ريال)\D{0,4}(\d[\d,]*\.?\d{0,2})/i);
+  const dateMatch = text.match(/(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/) || text.match(/(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/);
+
+  let type = 'expense';
+  if(/راتب|salary/i.test(text)) type = 'salary';
+  else if(/ايداع|إيداع|deposit/i.test(text)) type = 'income';
+  else if(/تحويل|حوالة|transfer/i.test(text)) type = 'transfer';
+  else if(/خصم|شراء|purchase|debit/i.test(text)) type = 'expense';
+
+  let merchant = null;
+  let m = text.match(/(?:لدى|في|من|at|from)\s+([A-Za-zأ-ي0-9&\-\s]{2,40}?)(?:\s+(?:بتاريخ|في تاريخ|on|تاريخ|حساب|الساعة)|$)/i);
+  if(m) merchant = m[1].trim();
+  if(!merchant){
+    let caps = text.match(/\b[A-Z][A-Z\s&]{3,30}\b/);
+    if(caps) merchant = caps[0].trim();
+  }
+
+  const reasons = [];
+  if(!amountMatch) reasons.push('لم يتم العثور على مبلغ في هذه الرسالة');
+  if(!merchant && type==='expense') reasons.push('لم يتم التعرف على اسم المتجر/الجهة');
+
+  const amount = amountMatch ? parseFloat(amountMatch[1].replace(/,/g,'')) : null;
+  const date = dateMatch ? normalizeDate(dateMatch[1]) : new Date().toISOString().slice(0,10);
+
+  if(type === 'salary' || type === 'income'){
+    merchant = merchant || (type==='salary' ? 'راتب شهري' : 'إيداع');
+  }
+  if(type === 'transfer'){
+    merchant = merchant || 'تحويل بنكي';
+  }
+
+  return {
+    raw: text,
+    ok: reasons.length === 0 && amount !== null,
+    reasons,
+    guess: { amount, merchant, type, date }
+  };
+}
+
+function normalizeDate(d){
+  const parts = d.split(/[\/\-]/);
+  if(parts.length !== 3) return new Date().toISOString().slice(0,10);
+  let [a,b,c] = parts;
+  if(a.length === 4){ return `${a}-${pad(b)}-${pad(c)}`; }
+  let year = c.length === 2 ? '20'+c : c;
+  return `${year}-${pad(a)}-${pad(b)}`;
+}
+function pad(n){ n = String(n); return n.length===1 ? '0'+n : n; }
+
+function categorize(merchant, type){
+  if(type === 'salary') return 'salary';
+  if(type === 'income') return 'salary';
+  if(type === 'transfer') return 'transfer';
+  if(!merchant) return 'other';
+  for(const [regex, cat] of MERCHANT_KEYWORDS){
+    if(regex.test(merchant)) return cat;
+  }
+  return 'other';
+}
+
+function addTransaction(guess, raw){
+  const category = categorize(guess.merchant, guess.type);
+  const isIncome = guess.type === 'salary' || guess.type === 'income';
+  transactions.push({
+    id: idSeq++,
+    merchant: guess.merchant || 'غير معروف',
+    amount: Math.abs(guess.amount),
+    type: isIncome ? 'income' : (guess.type === 'transfer' ? 'transfer' : 'expense'),
+    category,
+    date: guess.date,
+    raw
+  });
+}
+
+/* ---------- UI: loading / toast ---------- */
+function showLoading(msg, sub){
+  document.getElementById('loadingMsg').textContent = msg;
+  document.getElementById('loadingSub').textContent = sub || '';
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function hideLoading(){
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+function toast(msg, kind){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind||'');
+  el.innerHTML = (kind==='err' ? '⚠️ ' : kind==='ok' ? '✅ ' : 'ℹ️ ') + msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='.3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* ---------- Navigation ---------- */
+function goView(view){
+  document.querySelectorAll('.view-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('.rail-btn[data-view]').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  document.querySelectorAll('.bn-btn[data-view]').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  if(view === 'import' && !coachSeen.import){ document.getElementById('importCoach').style.display='flex'; coachSeen.import=true; }
+  if(view === 'dashboard' && !coachSeen.dashboard){ document.getElementById('dashCoach').style.display='flex'; coachSeen.dashboard=true; }
+}
+document.querySelectorAll('.rail-btn[data-view], .bn-btn[data-view]').forEach(b=>{
+  b.addEventListener('click', ()=>goView(b.dataset.view));
+});
+const coachSeen = { import:false, dashboard:false };
+function dismissCoach(id){ document.getElementById(id).style.display='none'; }
+
+/* ---------- Analyze flow ---------- */
+function handleAnalyze(){
+  const raw = document.getElementById('smsInput').value.trim();
+  if(!raw){ toast('الصق رسالة واحدة على الأقل قبل التحليل', 'err'); return; }
+
+  showLoading('جاري تحليل الرسائل...', 'نتعرف على المبلغ والمتجر والتاريخ لكل رسالة');
+  setTimeout(()=>{
+    const chunks = raw.split(/\n\s*\n|—{1,}|-{3,}/).map(s=>s.trim()).filter(Boolean);
+    const finalChunks = chunks.length ? chunks : raw.split('\n').map(s=>s.trim()).filter(Boolean);
+
+    let okCount = 0, reviewCount = 0;
+    finalChunks.forEach(chunk=>{
+      const parsed = parseMessage(chunk);
+      if(!parsed) return;
+      if(parsed.ok){
+        addTransaction(parsed.guess, parsed.raw);
+        okCount++;
+      } else {
+        pendingReview.push({ id: idSeq++, raw: parsed.raw, reasons: parsed.reasons, guess: parsed.guess });
+        reviewCount++;
+      }
+    });
+
+    hideLoading();
+    document.getElementById('smsInput').value='';
+    if(okCount) toast(`تم استيراد ${okCount} عملية بنجاح`, 'ok');
+    if(reviewCount) toast(`${reviewCount} رسالة تحتاج مراجعة يدوية — راجعها بالأسفل`, 'err');
+    if(!okCount && !reviewCount) toast('لم يتم العثور على أي رسالة صالحة للتحليل', 'err');
+
+    renderReview();
+    rebuildEverything();
+  }, 700);
+}
+
+function insertSample(){
+  const sample = `عزيزي العميل، تم خصم مبلغ 85.50 ريال من حسابك لدى STARBUCKS بتاريخ 03/08/2026
+
+مدى: شراء بمبلغ 240.00 ريال من CARREFOUR HYPERMARKET بتاريخ 04-08-2026
+
+تم خصم مبلغ 120.00 ريال من حسابك لدى STC بتاريخ 05/08/2026
+
+عميلنا العزيز تم خصم مبلغ 65.00 ريال من حسابك لدى UBER بتاريخ 06/08/2026
+
+تم خصم مبلغ 310.75 ريال من حسابك لدى NAMSHI بتاريخ 09/08/2026
+
+مدى: شراء بمبلغ 45.00 ريال من ALBAIK بتاريخ 11-08-2026
+
+تم إيداع راتب بمبلغ 8500.00 ريال في حسابك بتاريخ 27/07/2026
+
+تم خصم مبلغ 55.90 ريال من حسابك لدى NAHDI PHARMACY بتاريخ 13/08/2026
+
+تم خصم مبلغ 199.00 ريال من حسابك لدى NETFLIX بتاريخ 15/08/2026
+
+تم خصم مبلغ 430.00 ريال من حسابك لدى PANDA بتاريخ 17/08/2026
+
+تم خصم مبلغ 90.00 ريال من حسابك لدى KUDU بتاريخ 19/08/2026
+
+تحويل بمبلغ 500.00 ريال إلى حساب آخر بتاريخ 20/08/2026`;
+  document.getElementById('smsInput').value = sample;
+  toast('تم تعبئة أمثلة — اضغط «تحليل الرسائل»', 'ok');
+}
+
+/* ---------- Review panel (manual completion) ---------- */
+function renderReview(){
+  const panel = document.getElementById('reviewPanel');
+  const list = document.getElementById('reviewList');
+  if(pendingReview.length === 0){ panel.style.display='none'; list.innerHTML=''; return; }
+  panel.style.display='block';
+  list.innerHTML = pendingReview.map(item=>{
+    const catOptions = Object.entries(CATEGORIES).map(([k,v])=>`<option value="${k}">${v.icon} ${v.label}</option>`).join('');
+    return `
+    <div class="review-row" id="review-${item.id}">
+      <div class="review-reason">⚠️ ${item.reasons.join(' — ')}</div>
+      <div class="review-raw">${escapeHtml(item.raw)}</div>
+      <div class="review-form">
+        <input type="number" step="0.01" placeholder="المبلغ" id="rv-amount-${item.id}" value="${item.guess.amount ?? ''}">
+        <input type="text" placeholder="اسم المتجر/الجهة" id="rv-merchant-${item.id}" value="${item.guess.merchant ?? ''}">
+        <select id="rv-type-${item.id}">
+          <option value="expense" ${item.guess.type==='expense'?'selected':''}>مصروف</option>
+          <option value="income" ${item.guess.type==='income'||item.guess.type==='salary'?'selected':''}>دخل / راتب</option>
+          <option value="transfer" ${item.guess.type==='transfer'?'selected':''}>تحويل</option>
+        </select>
+        <select id="rv-cat-${item.id}">${catOptions}</select>
+      </div>
+      <div class="review-actions">
+        <button class="btn btn-gold btn-sm" onclick="confirmReview(${item.id})">تأكيد وإضافة</button>
+        <button class="btn btn-ghost btn-sm" onclick="discardReview(${item.id})">تجاهل هذه الرسالة</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function confirmReview(id){
+  const item = pendingReview.find(r=>r.id===id);
+  if(!item) return;
+  const amount = parseFloat(document.getElementById(`rv-amount-${id}`).value);
+  const merchant = document.getElementById(`rv-merchant-${id}`).value.trim() || 'غير معروف';
+  const type = document.getElementById(`rv-type-${id}`).value;
+  const category = document.getElementById(`rv-cat-${id}`).value;
+  if(isNaN(amount) || amount <= 0){ toast('أدخل مبلغ صحيح قبل التأكيد', 'err'); return; }
+  transactions.push({ id: idSeq++, merchant, amount, type, category, date: item.guess.date || new Date().toISOString().slice(0,10), raw: item.raw });
+  pendingReview = pendingReview.filter(r=>r.id!==id);
+  renderReview();
+  rebuildEverything();
+  toast('تمت إضافة العملية', 'ok');
+}
+function discardReview(id){
+  pendingReview = pendingReview.filter(r=>r.id!==id);
+  renderReview();
+  toast('تم تجاهل الرسالة', '');
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- Rebuild everything after data changes ---------- */
+let charts = {};
+function rebuildEverything(){
+  const hasData = transactions.length > 0;
+  document.getElementById('dashEmpty').style.display = hasData ? 'none' : 'block';
+  document.getElementById('dashContent').style.display = hasData ? 'block' : 'none';
+  document.getElementById('planEmpty').style.display = hasData ? 'none' : 'block';
+  document.getElementById('planContent').style.display = hasData ? 'block' : 'none';
+
+  renderTransactionFilters();
+  renderTransactions();
+
+  if(!hasData) return;
+
+  showLoading('جاري إعداد التحليل...', 'نحسب التصنيفات والرسوم البيانية والراتب');
+  setTimeout(()=>{
+    renderStatCards();
+    renderCategoryChart();
+    renderTopCategories();
+    renderTimelineChart();
+    renderTopMerchants();
+    renderSalaryChart();
+    renderSavingsPlan();
+    hideLoading();
+  }, 500);
+}
+
+function fmt(n){
+  return n.toLocaleString('en-US', {maximumFractionDigits:0}) + ' ر.س';
+}
+function fmt2(n){
+  return n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ر.س';
+}
+
+function renderStatCards(){
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const income = transactions.filter(t=>t.type==='income');
+  const totalExpense = expenses.reduce((s,t)=>s+t.amount,0);
+  const totalIncome = income.reduce((s,t)=>s+t.amount,0);
+  const balance = totalIncome - totalExpense;
+  const byCat = {};
+  expenses.forEach(t=>{ byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const topCat = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+
+  const cards = [
+    { cls:'income', label:'إجمالي الدخل / الراتب', value: fmt(totalIncome), foot: `${income.length} عملية إيداع` },
+    { cls:'expense', label:'إجمالي المصاريف', value: fmt(totalExpense), foot: `${expenses.length} عملية شراء` },
+    { cls:'balance', label:'الرصيد التقديري', value: fmt(balance), foot: balance>=0 ? 'أنت ضمن حدود دخلك' : 'صرفك تجاوز دخلك المسجّل' },
+    { cls:'', label:'أعلى تصنيف صرفاً', value: topCat ? CATEGORIES[topCat[0]].label : '—', foot: topCat ? fmt(topCat[1]) : '' },
+  ];
+  document.getElementById('statCards').innerHTML = cards.map(c=>`
+    <div class="stat-card ${c.cls}">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value tabular pulse">${c.value}</div>
+      <div class="stat-foot">${c.foot}</div>
+    </div>`).join('');
+}
+
+function renderCategoryChart(){
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const byCat = {};
+  expenses.forEach(t=>{ byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const ctx = document.getElementById('chartCategory').getContext('2d');
+  if(charts.category) charts.category.destroy();
+  charts.category = new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels: entries.map(([k])=>CATEGORIES[k].label),
+      datasets:[{ data: entries.map(([,v])=>v), backgroundColor: entries.map(([k])=>CATEGORIES[k].color), borderWidth:0 }]
+    },
+    options:{
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#9aa3ba', font:{family:'IBM Plex Sans Arabic'}, padding:12, boxWidth:10 } } },
+      cutout:'62%',
+      maintainAspectRatio:false
+    }
+  });
+}
+
+function renderTopCategories(){
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const byCat = {};
+  expenses.forEach(t=>{ byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const total = Object.values(byCat).reduce((a,b)=>a+b,0) || 1;
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('topCatsList').innerHTML = entries.map(([k,v])=>{
+    const pct = Math.round(v/total*100);
+    const c = CATEGORIES[k];
+    return `
+    <div class="budget-row">
+      <div class="budget-row-top">
+        <span>${c.icon} ${c.label}</span>
+        <span class="tabular">${fmt(v)} · ${pct}%</span>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" style="width:${pct}%; background:${c.color};"></div></div>
+    </div>`;
+  }).join('') || '<p style="color:var(--text-faint); font-size:13px;">لا توجد مصاريف مصنّفة بعد.</p>';
+}
+
+function renderTimelineChart(){
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const byDate = {};
+  expenses.forEach(t=>{ byDate[t.date] = (byDate[t.date]||0) + t.amount; });
+  const dates = Object.keys(byDate).sort();
+  const ctx = document.getElementById('chartTimeline').getContext('2d');
+  if(charts.timeline) charts.timeline.destroy();
+  charts.timeline = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: dates,
+      datasets:[{
+        label:'الصرف اليومي', data: dates.map(d=>byDate[d]),
+        borderColor:'#c9a227', backgroundColor:'rgba(201,162,39,0.15)', fill:true, tension:.35, pointRadius:3
+      }]
+    },
+    options:{
+      maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#9aa3ba', font:{size:10} }, grid:{ color:'rgba(255,255,255,0.05)' } },
+        y:{ ticks:{ color:'#9aa3ba' }, grid:{ color:'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+}
+
+function renderTopMerchants(){
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const byMerchant = {};
+  expenses.forEach(t=>{
+    if(!byMerchant[t.merchant]) byMerchant[t.merchant] = { count:0, total:0, category:t.category };
+    byMerchant[t.merchant].count++;
+    byMerchant[t.merchant].total += t.amount;
+  });
+  const entries = Object.entries(byMerchant).sort((a,b)=>b[1].total-a[1].total).slice(0,6);
+  document.getElementById('topMerchantsList').innerHTML = entries.map(([name,d])=>{
+    const c = CATEGORIES[d.category];
+    return `
+    <div class="tape-row" style="border-bottom:1px solid var(--border);">
+      <div class="tape-dot" style="background:${c.color}22; color:${c.color};">${c.icon}</div>
+      <div class="tape-mid">
+        <div class="tape-merchant">${escapeHtml(name)}</div>
+        <div class="tape-meta">${d.count} عملية</div>
+      </div>
+      <div class="tape-amount tabular">${fmt(d.total)}</div>
+    </div>`;
+  }).join('') || '<p style="color:var(--text-faint); font-size:13px;">لا توجد بيانات كافية بعد.</p>';
+}
+
+function renderSalaryChart(){
+  const salaryTx = transactions.filter(t=>t.category==='salary').sort((a,b)=>a.date.localeCompare(b.date));
+  const panel = document.getElementById('salaryPanel');
+  if(salaryTx.length === 0){ panel.style.display='none'; return; }
+  panel.style.display='block';
+  const lastSalary = salaryTx[salaryTx.length-1];
+  const afterSalary = transactions.filter(t=>t.type==='expense' && t.date >= lastSalary.date);
+  const byCat = {};
+  afterSalary.forEach(t=>{ byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const spent = entries.reduce((s,[,v])=>s+v,0);
+  const remaining = Math.max(lastSalary.amount - spent, 0);
+
+  const ctx = document.getElementById('chartSalary').getContext('2d');
+  if(charts.salary) charts.salary.destroy();
+  charts.salary = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: [...entries.map(([k])=>CATEGORIES[k].label), 'متبقٍ (تقديري)'],
+      datasets:[{
+        data:[...entries.map(([,v])=>v), remaining],
+        backgroundColor:[...entries.map(([k])=>CATEGORIES[k].color), '#2f9c82'],
+        borderRadius:6
+      }]
+    },
+    options:{
+      indexAxis:'y', maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#9aa3ba' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+        y:{ ticks:{ color:'#9aa3ba', font:{size:11} }, grid:{ display:false } }
+      }
+    }
+  });
+}
+
+/* ---------- Transactions list ---------- */
+function renderTransactionFilters(){
+  const sel = document.getElementById('filterCategory');
+  const current = sel.value;
+  sel.innerHTML = '<option value="all">كل التصنيفات</option>' +
+    Object.entries(CATEGORIES).map(([k,v])=>`<option value="${k}">${v.icon} ${v.label}</option>`).join('');
+  sel.value = current || 'all';
+}
+function renderTransactions(){
+  const catFilter = document.getElementById('filterCategory').value;
+  const typeFilter = document.getElementById('filterType').value;
+  let list = [...transactions].sort((a,b)=>b.date.localeCompare(a.date));
+  if(catFilter !== 'all') list = list.filter(t=>t.category===catFilter);
+  if(typeFilter !== 'all') list = list.filter(t=>t.type===typeFilter);
+
+  document.getElementById('txCount').textContent = transactions.length
+    ? `${list.length} من أصل ${transactions.length} حركة`
+    : 'لا توجد حركات بعد';
+  document.getElementById('txEmpty').style.display = transactions.length ? 'none' : 'block';
+
+  document.getElementById('txList').innerHTML = list.map(t=>{
+    const c = CATEGORIES[t.category];
+    const sign = t.type==='income' ? '+' : '−';
+    return `
+    <li class="tape-row">
+      <div class="tape-dot" style="background:${c.color}22; color:${c.color};">${c.icon}</div>
+      <div class="tape-mid">
+        <div class="tape-merchant">${escapeHtml(t.merchant)}</div>
+        <div class="tape-meta">
+          <span class="cat-badge" style="background:${c.color}22; color:${c.color};">${c.label}</span>
+          <span>${t.date}</span>
+        </div>
+      </div>
+      <div class="tape-amount tabular ${t.type==='income'?'pos':'neg'}">${sign} ${fmt2(t.amount)}</div>
+      <button class="tape-edit" title="تعديل التصنيف" onclick="quickEditCategory(${t.id})">✎</button>
+    </li>`;
+  }).join('');
+}
+function quickEditCategory(id){
+  const t = transactions.find(x=>x.id===id);
+  if(!t) return;
+  const keys = Object.keys(CATEGORIES);
+  const labelList = keys.map((k,i)=>`${i+1}. ${CATEGORIES[k].icon} ${CATEGORIES[k].label}`).join('\n');
+  const choice = prompt(`اختر رقم التصنيف الجديد لـ "${t.merchant}":\n\n${labelList}`);
+  const idx = parseInt(choice) - 1;
+  if(idx >= 0 && idx < keys.length){
+    t.category = keys[idx];
+    rebuildEverything();
+    toast('تم تحديث التصنيف', 'ok');
+  }
+}
+
+/* ---------- Savings plan ---------- */
+function renderSavingsPlan(){
+  const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expenses = transactions.filter(t=>t.type==='expense');
+  const totalExpense = expenses.reduce((s,t)=>s+t.amount,0);
+  const savings = income - totalExpense;
+  const savingsRate = income > 0 ? Math.round((savings/income)*100) : 0;
+
+  document.getElementById('planSummaryCards').innerHTML = `
+    <div class="stat-card income"><div class="stat-label">إجمالي الدخل</div><div class="stat-value tabular">${fmt(income)}</div></div>
+    <div class="stat-card expense"><div class="stat-label">إجمالي المصروف</div><div class="stat-value tabular">${fmt(totalExpense)}</div></div>
+    <div class="stat-card balance"><div class="stat-label">نسبة الادخار الحالية</div><div class="stat-value tabular">${savingsRate}%</div></div>
+  `;
+
+  if(income === 0){
+    document.getElementById('budgetRows').innerHTML = '<p style="color:var(--text-faint); font-size:13px;">ما قدرنا نكتشف رسالة راتب/دخل بعد — أضفها من تبويب الرسائل عشان نبني خطة دقيقة مبنية على دخلك الفعلي.</p>';
+    document.getElementById('capsList').innerHTML = '';
+    document.getElementById('tipsList').innerHTML = '';
+    return;
+  }
+
+  // essentials vs wants classification
+  const essentialCats = ['groceries','bills','health','transport'];
+  const wantCats = ['restaurants','shopping','entertainment','other'];
+  const byCat = {};
+  expenses.forEach(t=>{ byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const essentials = Object.entries(byCat).filter(([k])=>essentialCats.includes(k)).reduce((s,[,v])=>s+v,0);
+  const wants = Object.entries(byCat).filter(([k])=>wantCats.includes(k)).reduce((s,[,v])=>s+v,0);
+
+  const recommended = [
+    { label:'أساسيات (بقالة، فواتير، صحة، مواصلات)', actual: essentials, target: income*0.5, color:'#4C8DBF' },
+    { label:'كماليات (مطاعم، تسوق، ترفيه)', actual: wants, target: income*0.3, color:'#E08E45' },
+    { label:'ادخار', actual: Math.max(savings,0), target: income*0.2, color:'#2F9C82' },
+  ];
+  document.getElementById('budgetRows').innerHTML = recommended.map(r=>{
+    const pctActual = income>0 ? Math.min(Math.round(r.actual/income*100),150) : 0;
+    const pctTarget = Math.round(r.target/income*100);
+    const over = r.actual > r.target;
+    return `
+    <div class="budget-row">
+      <div class="budget-row-top">
+        <span>${r.label}</span>
+        <span class="tabular" style="color:${over?'var(--rust)':'var(--text-dim)'};">${fmt(r.actual)} / ${fmt(r.target)} (${pctTarget}% مستهدف)</span>
+      </div>
+      <div class="budget-bar">
+        <div class="budget-fill" style="width:${Math.min(pctActual,100)}%; background:${over?'var(--rust)':r.color};"></div>
+        <div class="budget-cap-mark" style="right:${pctTarget}%;"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // per-category caps suggestion (proportional to income, capped by current spend patterns)
+  const capBaseline = { groceries:0.10, restaurants:0.08, shopping:0.07, transport:0.07, bills:0.06, health:0.04, entertainment:0.03, transfer:0.05, other:0.03 };
+  const capsHtml = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{
+    const c = CATEGORIES[k];
+    const suggestedCap = income * (capBaseline[k] ?? 0.05);
+    const over = v > suggestedCap;
+    return `
+    <div class="budget-row">
+      <div class="budget-row-top">
+        <span>${c.icon} ${c.label}</span>
+        <span class="tabular" style="color:${over?'var(--rust)':'var(--text-dim)'};">صرفك: ${fmt(v)} — الحد المقترح: ${fmt(suggestedCap)}</span>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" style="width:${Math.min(Math.round(v/suggestedCap*100),100)}%; background:${over?'var(--rust)':c.color};"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('capsList').innerHTML = capsHtml || '<p style="color:var(--text-faint); font-size:13px;">لا توجد مصاريف كافية للتحليل بعد.</p>';
+
+  // tips
+  const tips = [];
+  const topOver = Object.entries(byCat).map(([k,v])=>({k,v, cap: income*(capBaseline[k]??0.05)})).filter(x=>x.v>x.cap).sort((a,b)=>(b.v-b.cap)-(a.v-a.cap))[0];
+  if(topOver){
+    const c = CATEGORIES[topOver.k];
+    tips.push(`تصنيف <b>${c.label}</b> تجاوز الحد المقترح بمقدار <b>${fmt(topOver.v-topOver.cap)}</b>. جرّب تحدد له سقف أسبوعي وتراقبه بدل الشهري كامل.`);
+  }
+  if(savingsRate < 20){
+    tips.push(`نسبة ادخارك الحالية <b>${savingsRate}%</b>، وهدف قاعدة 50/30/20 هو <b>20%</b> من الدخل. لو تقدر تقلل الكماليات ${fmt(Math.max((income*0.3)-wants,0))} تقريباً بترجع للمسار المستهدف.`);
+  } else {
+    tips.push(`ممتاز، نسبة ادخارك <b>${savingsRate}%</b> وهذا أعلى من الحد المستهدف (20%). حاول تحوّل الفائض لحساب ادخار منفصل تلقائياً أول ما يوصل الراتب.`);
+  }
+  const topMerchant = Object.entries(expenses.reduce((acc,t)=>{ acc[t.merchant]=(acc[t.merchant]||0)+t.amount; return acc; },{})).sort((a,b)=>b[1]-a[1])[0];
+  if(topMerchant){
+    tips.push(`أكثر جهة تصرف عندها هي <b>${escapeHtml(topMerchant[0])}</b> بإجمالي <b>${fmt(topMerchant[1])}</b>. راجع إذا فيه اشتراكات أو تكرار غير ضروري هناك.`);
+  }
+  tips.push(`جرّب قاعدة "الدفع لنفسك أولاً": حوّل نسبة الادخار المستهدفة (20% تقريباً = <b>${fmt(income*0.2)}</b>) لحساب منفصل بنفس يوم استلام الراتب، قبل أي صرف آخر.`);
+
+  document.getElementById('tipsList').innerHTML = tips.map((t,i)=>`
+    <div class="tip-card">
+      <div class="tip-num">${i+1}</div>
+      <div class="tip-text">${t}</div>
+    </div>`).join('');
+}
+
+/* ---------- Clear data ---------- */
+function clearAllData(){
+  if(!confirm('هل أنت متأكد؟ سيتم حذف جميع البيانات المعروضة الآن نهائياً من هذه الجلسة.')) return;
+  transactions = [];
+  pendingReview = [];
+  Object.values(charts).forEach(c=>c && c.destroy());
+  charts = {};
+  renderReview();
+  rebuildEverything();
+  toast('تم مسح جميع البيانات', 'ok');
+}
+document.getElementById('clearBtnTop').addEventListener('click', clearAllData);
+document.getElementById('clearBtnRail').addEventListener('click', clearAllData);
+
+/* ---------- Username (memory only) ---------- */
+document.getElementById('userNameInput').addEventListener('input', e=>{
+  const sub = document.getElementById('topbarSub');
+  sub.textContent = e.target.value.trim()
+    ? `أهلاً ${e.target.value.trim()} — بيانات مؤقتة تُمسح عند الخروج`
+    : 'تحليل مصاريفك من رسائل الجوال — بيانات مؤقتة تُمسح عند الخروج';
+});
+
+/* ---------- Onboarding ---------- */
+const onbSteps = [
+  { glyph:'👋', title:'هلا فيك في «مالي»', text:'نساعدك تفهم صرفياتك من رسائل البنك، وكل شي يبقى بذاكرة هذه الصفحة فقط ويُمسح تلقائياً عند إغلاقها أو تحديثها.' },
+  { glyph:'✉️', title:'الخطوة ١ — انسخ رسائلك', text:'افتح تطبيق الرسائل بجوالك، وانسخ نص رسائل الشراء والراتب اللي توصلك من البنك.' },
+  { glyph:'📋', title:'الخطوة ٢ — الصقها هنا', text:'روح لتبويب «الرسائل»، الصق الرسائل بالمربع، واضغط «تحليل الرسائل». تقدر تلصق أكثر من رسالة دفعة وحدة.' },
+  { glyph:'🛠️', title:'الخطوة ٣ — راجع واكمل', text:'أي رسالة ما قدرنا نفهم تفاصيلها بتظهر لك تحت «تحتاج مراجعة» — تكمل المبلغ والتصنيف بنفسك بثواني.' },
+  { glyph:'📊', title:'الخطوة ٤ — شوف تحليلك وخطة ادخارك', text:'لوحة التحكم بتوريك وين تصرف أكثر، وتبويب «الادخار» بيعطيك خطة واقعية مبنية على أرقامك أنت.' },
+];
+let onbIndex = 0;
+function renderOnboard(){
+  const s = onbSteps[onbIndex];
+  document.getElementById('onbGlyph').textContent = s.glyph;
+  document.getElementById('onbTitle').textContent = s.title;
+  document.getElementById('onbText').textContent = s.text;
+  document.getElementById('onbDots').innerHTML = onbSteps.map((_,i)=>`<div class="onb-dot ${i===onbIndex?'active':''}"></div>`).join('');
+  document.getElementById('onbNextBtn').textContent = onbIndex === onbSteps.length-1 ? 'ابدأ الآن' : 'التالي';
+}
+function nextOnboard(){
+  if(onbIndex === onbSteps.length-1){ closeOnboard(); return; }
+  onbIndex++;
+  renderOnboard();
+}
+function skipOnboard(){ closeOnboard(); }
+function closeOnboard(){
+  document.getElementById('onboard').classList.remove('show');
+  coachSeen.dashboard = true;
+}
+window.addEventListener('load', ()=>{
+  renderOnboard();
+  document.getElementById('onboard').classList.add('show');
+  rebuildEverything();
+});
+</script>
+</body>
+</html>
